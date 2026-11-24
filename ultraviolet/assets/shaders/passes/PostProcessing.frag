@@ -16,6 +16,9 @@ uniform bool u_EnableFXAA;
 // https://www.4rknova.com/blog/2015/02/15/fxaa
 vec3 fxaa(vec2 p);
 
+// https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
+vec3 aces(vec3 color);
+
 void main()
 {	
 	vec4 color;
@@ -25,7 +28,7 @@ void main()
 	else
 		color = texture(u_Framebuffer, o_TextureCoordinates);
 
-	color.rgb = color.rgb / (color.rgb + vec3(1.0));
+	color.rgb = aces(color.rgb);
 	color.rgb = pow(color.rgb, vec3(1.0 / u_Gamma));
 
 	Output = color;
@@ -69,4 +72,19 @@ vec3 fxaa(vec2 p)
 	float lumaMax = max(lumaM, max(max(lumaNW, lumaNE), 
 	                                max(lumaSW, lumaSE)));
 	return ((lumaB < lumaMin) || (lumaB > lumaMax)) ? rgbA : rgbB;
+}
+
+vec3 aces(vec3 color)
+{
+	float a = 2.51;
+	float b = 0.03;
+	float c = 2.43;
+	float d = 0.59;
+	float e = 0.14;
+	return clamp(
+		(color * (a * color + b)) /
+		(color * (c * color + d) + e),
+		0.0,
+		1.0
+	);
 }
