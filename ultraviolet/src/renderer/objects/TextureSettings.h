@@ -21,8 +21,5 @@ namespace ultraviolet
 		TextureFilter MagFiltering;
 		TextureWrap Wrap;
 		glm::vec4 BorderColor{ 0.0f };
-
-		static TextureSettings GetDefaultFramebufferSettings(int width, int height);
-		static TextureSettings GetDefaultFramebufferSettings(std::pair<int, int> size);
 	};
 }
