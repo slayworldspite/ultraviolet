@@ -28,6 +28,7 @@ namespace ultraviolet
 		static const std::filesystem::path textures{ assets / "textures" };
 
 		std::shared_ptr<ColorMaterial> material{ std::make_shared<ColorMaterial>(glm::vec3{ 1.0f, 1.0f, 1.0f }, 32) };
+		std::shared_ptr<ColorMaterial> boxMaterial{ std::make_shared<ColorMaterial>(glm::vec3{ 1.0f, 0.0f, 0.0f }, 32) };
 
 		std::vector<EntityDescription> entities{};
 		
@@ -38,7 +39,14 @@ namespace ultraviolet
 			.CollisionModelPath = assets / "scenes/demoscene/mh.obj",
 			.Material = material
 		});
-
+		
+		entities.push_back(EntityDescription{
+			.ID = "box",
+			.Type = PhysicsBodyType::DynamicConvexHull,
+			.ModelPath = assets / "scenes/demoscene/box.obj",
+			.CollisionModelPath = assets / "scenes/demoscene/box.obj",
+			.Material = boxMaterial
+		});
 		for (const EntityDescription& entity : entities)
 		{
 			scene.AddEntity(entity);
