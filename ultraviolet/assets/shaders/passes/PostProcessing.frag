@@ -5,6 +5,8 @@ out vec4 Output;
 in vec2 o_TextureCoordinates;
 
 uniform sampler2D u_Framebuffer;
+uniform sampler2D u_Bloom;
+uniform float u_BloomStrength;
 uniform float u_Gamma;
 uniform vec2 u_Resolution;
 uniform bool u_EnableFXAA;
@@ -27,6 +29,8 @@ void main()
 		color = vec4(fxaa(o_TextureCoordinates), 1.0);
 	else
 		color = texture(u_Framebuffer, o_TextureCoordinates);
+
+	color.rgb = mix(color.rgb, texture(u_Bloom, o_TextureCoordinates).rgb, u_BloomStrength);
 
 	color.rgb = aces(color.rgb);
 	color.rgb = pow(color.rgb, vec3(1.0 / u_Gamma));

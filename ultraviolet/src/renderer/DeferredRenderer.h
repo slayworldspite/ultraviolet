@@ -8,6 +8,7 @@
 #include "objects/Framebuffer.h"
 #include "RenderQueue.h"
 #include "passes/DeferredPass.h"
+#include "passes/BloomPass.h"
 #include "lights/LightingData.h"
 #include "camera/ProjectionCamera.h"
 #include "objects/UniformBuffer.h"
@@ -40,10 +41,11 @@ namespace ultraviolet
 		void AddToImGui();
 
 	private:
-		TextureSettings m_GBufferSettings;
+		std::pair<int, int> m_ScreenSize;
 		Framebuffer m_GBuffer;
 		Mesh m_ScreenQuad;
 		DeferredPass m_DeferredPass;
+		BloomPass m_BloomPass;
 		Shader m_PostProcessingShader;
 		UniformBuffer m_AmbientLightBuffer;
 		UniformBuffer m_DirectionalLightBuffer;
@@ -52,10 +54,9 @@ namespace ultraviolet
 		size_t m_LastPointLightCount;
 		RenderQueue m_RenderQueue;
 		bool m_WireframeMode;
+		float m_BloomStrength;
 		float m_Gamma;
 		bool m_EnableFXAA;
-		int m_ViewportWidth;
-		int m_ViewportHeight;
 
 	private:
 		void AddDepthBuffer();

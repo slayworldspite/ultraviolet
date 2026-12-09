@@ -64,19 +64,11 @@ namespace ultraviolet
 {
 	DeferredRenderer::DeferredRenderer(const NativeWindow& window) :
 		IRenderer{ window },
-		m_GBufferSettings{
-			.Width = window.GetWindowSize().first,
-			.Height = window.GetWindowSize().second,
-			.InternalFormat = TextureInternalFormat::Rgba16f,
-			.Format = TextureFormat::Rgba,
-			.MinFiltering = TextureFilter::Linear,
-			.MagFiltering = TextureFilter::Linear,
-			.Wrap = TextureWrap::ClampToBorder,
-			.BorderColor = { 0.0f, 0.0f, 0.0f, 0.0f }
-		},
-		m_GBuffer{ m_GBufferSettings, 4 },
+		m_ScreenSize{ window.GetWindowSize() },
+		m_GBuffer{ TextureSettings::GetDefaultFramebufferSettings(m_ScreenSize), 4},
 		m_ScreenQuad{ Mesh::CreateScreenQuad() },
-		m_DeferredPass{ m_GBufferSettings.Width, m_GBufferSettings.Height },
+		m_DeferredPass{ m_ScreenSize },
+		m_BloomPass{ m_ScreenSize },
 		m_PostProcessingShader{ 
 			"assets/shaders/passes/Pass.vert", 
 			"assets/shaders/passes/PostProcessing.frag" 
@@ -88,10 +80,9 @@ namespace ultraviolet
 		m_LastPointLightCount{ 0 },
 		m_RenderQueue{},
 		m_WireframeMode{ false },
+		m_BloomStrength{ 0.05f },
 		m_Gamma{ 2.2f },
-		m_EnableFXAA{ true },
-		m_ViewportWidth{ m_GBufferSettings.Width },
-		m_ViewportHeight{ m_GBufferSettings.Height }
+		m_EnableFXAA{ true }
 	{
 		Logger::Log("initializing renderer...", Logger::Level::Info);
 
@@ -257,7 +248,7 @@ namespace ultraviolet
 			.Projection{
 				glm::perspective(
 					glm::radians(camera.FOV),
-					static_cast<float>(m_ViewportWidth) / static_cast<float>(m_ViewportHeight),
+					static_cast<float>(m_ScreenSize.first) / static_cast<float>(m_ScreenSize.second),
 					0.1f,
 					100.0f
 				)
@@ -298,9 +289,6 @@ namespace ultraviolet
 	void DeferredRenderer::SetViewport(int width, int height)
 	{
 		::glViewport(0, 0, width, height);
-
-		m_ViewportWidth = width;
-		m_ViewportHeight = height;
 	}
 
 	void DeferredRenderer::SetWireframeMode(bool value)
@@ -316,22 +304,22 @@ namespace ultraviolet
 	void DeferredRenderer::Resize(int width, int height)
 	{
 		SetViewport(width, height);
-	
-		m_GBufferSettings.Width = m_ViewportWidth;
-		m_GBufferSettings.Height = m_ViewportHeight;
 
-		m_GBuffer = Framebuffer{ m_GBufferSettings, 4 };
+		m_GBuffer = Framebuffer{ TextureSettings::GetDefaultFramebufferSettings(width, height), 4};
 
 		AddDepthBuffer();
 		AttachGBuffer();
 		m_ScreenQuad = Mesh::CreateScreenQuad();
 
-		m_DeferredPass = DeferredPass{ m_ViewportWidth, m_ViewportHeight };
+		m_DeferredPass = DeferredPass{ width, height };
+
+		m_ScreenSize = { width, height };
 	}
 
 	void DeferredRenderer::AddToImGui()
 	{
 		::ImGui::DragFloat("Gamma", &m_Gamma, 0.05f);
+		::ImGui::DragFloat("Bloom Strength", &m_BloomStrength, 0.01f);
 		::ImGui::Checkbox("Wireframe Mode", &m_WireframeMode);
 		::ImGui::Checkbox("FXAA", &m_EnableFXAA);
 		
@@ -346,11 +334,14 @@ namespace ultraviolet
 
 		if (::ImGui::CollapsingHeader("G Buffer"))
 			m_GBuffer.AddToImGui();
+
+		if (::ImGui::CollapsingHeader("Bloom"))
+			m_BloomPass.AddToImGui();
 	}
 
 	void DeferredRenderer::AddDepthBuffer()
 	{
-		TextureSettings depthTextureSettings = m_GBufferSettings;
+		TextureSettings depthTextureSettings = TextureSettings::GetDefaultFramebufferSettings(m_ScreenSize);
 		depthTextureSettings.InternalFormat = TextureInternalFormat::DepthComponent;
 		depthTextureSettings.Format = TextureFormat::DepthComponent;
 
@@ -436,17 +427,33 @@ namespace ultraviolet
 
 		m_DeferredPass.Shader.Set("u_PointLightCount", static_cast<int>(m_LastPointLightCount));
 
+		m_DeferredPass.ClearColor = glm::vec4{ 0.05f, 0.2f, 1.0f, 1.0f };
+
 		m_DeferredPass.Execute(deferredPassInfo);
+
+		RenderPassInfo bloomPassInfo{};
+		bloomPassInfo.ColorAttachments.push_back(
+			RenderTarget{
+				.Texture{ &m_DeferredPass.Output.Buffers[0] },
+				.Attachment = 0
+			}
+		);
+
+		m_BloomPass.Execute(bloomPassInfo);
 
 		BindBackbuffer();
 
 		m_PostProcessingShader.Use();
 		m_PostProcessingShader.Set("u_Framebuffer", 0);
+		m_PostProcessingShader.Set("u_Bloom", 1);
+		m_PostProcessingShader.Set("u_BloomStrength", m_BloomStrength);
 		m_PostProcessingShader.Set("u_Gamma", m_Gamma);
-		m_PostProcessingShader.Set("u_Resolution", glm::vec2{ m_ViewportWidth, m_ViewportHeight });
+		m_PostProcessingShader.Set("u_Resolution", glm::vec2{ m_ScreenSize.first, m_ScreenSize.second });
 		m_PostProcessingShader.Set("u_EnableFXAA", m_EnableFXAA);
 
-		m_DeferredPass.Output.Buffers[0].Bind();
+		m_DeferredPass.Output.Buffers[0].Bind(0);
+		m_BloomPass.Output.Buffers[0].Bind(1);
+
 		m_ScreenQuad.Bind();
 
 		DrawElements(m_ScreenQuad.GetIndexCount());

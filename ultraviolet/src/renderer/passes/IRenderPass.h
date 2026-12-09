@@ -1,7 +1,5 @@
 #pragma once
 
-#include "../Shader.h"
-#include "../objects/Framebuffer.h"
 #include "RenderPassInfo.h"
 #include "../mesh/Mesh.h"
 
@@ -10,11 +8,7 @@ namespace ultraviolet
 	class IRenderPass
 	{
 	public:
-		Framebuffer Output;
-		Shader Shader;
-
-	public:
-		IRenderPass(const TextureSettings& textureSettings, const std::filesystem::path& vertexShaderPath, const std::filesystem::path& fragmentShaderPath);
+		IRenderPass();
 		
 		IRenderPass(const IRenderPass&) = delete;
 		IRenderPass& operator=(const IRenderPass&) = delete;
@@ -23,7 +17,7 @@ namespace ultraviolet
 		
 		virtual ~IRenderPass() = default;
 
-		virtual void Execute(const RenderPassInfo& info) const = 0;
+		virtual void Execute(const RenderPassInfo& info) = 0;
 
 	protected:
 		void Draw() const;

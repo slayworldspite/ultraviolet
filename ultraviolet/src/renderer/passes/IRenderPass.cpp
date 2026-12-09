@@ -4,17 +4,13 @@
 
 namespace ultraviolet
 {
-	IRenderPass::IRenderPass(const TextureSettings& textureSettings, const std::filesystem::path& vertexShaderPath, const std::filesystem::path& fragmentShaderPath) :
-		Output{ textureSettings, FramebufferAttachment::Color },
-		Shader{ vertexShaderPath, fragmentShaderPath },
+	IRenderPass::IRenderPass() :
 		m_ScreenQuad{ Mesh::CreateScreenQuad() }
 	{
 
 	}
 
 	IRenderPass::IRenderPass(IRenderPass&& other) noexcept :
-		Output{ std::move(other.Output) },
-		Shader{ std::move(other.Shader) },
 		m_ScreenQuad{ std::move(other.m_ScreenQuad) }
 	{
 
@@ -25,8 +21,6 @@ namespace ultraviolet
 		if (this == &other)
 			return *this;
 
-		Output = std::move(other.Output);
-		Shader = std::move(other.Shader);
 		m_ScreenQuad = std::move(other.m_ScreenQuad);
 
 		return *this;

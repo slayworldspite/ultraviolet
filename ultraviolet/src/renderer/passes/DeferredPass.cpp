@@ -3,25 +3,26 @@
 namespace ultraviolet
 {
 	DeferredPass::DeferredPass(int width, int height) :
-		IRenderPass{
-			TextureSettings{
-				.Width = width,
-				.Height = height,
-				.InternalFormat = TextureInternalFormat::Rgba32f,
-				.Format = TextureFormat::Rgba,
-				.MinFiltering = TextureFilter::Linear,
-				.MagFiltering = TextureFilter::Linear,
-				.Wrap = TextureWrap::ClampToBorder,
-				.BorderColor = { 0.0f, 0.0f, 0.0f, 0.0f }
-			},
+		Output{
+			TextureSettings::GetDefaultFramebufferSettings(width, height),
+			FramebufferAttachment::Color
+		},
+		Shader{
 			"assets/shaders/passes/Pass.vert",
 			"assets/shaders/passes/Shading.frag"
-		}
+		},
+		ClearColor{ 0.0f }
 	{
 		
 	}
 
-	void DeferredPass::Execute(const RenderPassInfo& info) const
+	DeferredPass::DeferredPass(std::pair<int, int> size) :
+		DeferredPass{ size.first, size.second }
+	{
+
+	}
+
+	void DeferredPass::Execute(const RenderPassInfo& info)
 	{
 		Shader.Use();
 
@@ -34,6 +35,10 @@ namespace ultraviolet
 			target.Texture->Bind(target.Attachment);
 
 		Output.Bind();
+
+		::glClearColor(ClearColor.r, ClearColor.g, ClearColor.b, ClearColor.a);
+		::glClear(GL_COLOR_BUFFER_BIT);
+
 		Draw();
 	}
 }
