@@ -19,5 +19,7 @@ namespace ultraviolet
 		TextureFilter MagFiltering;
 		TextureWrap Wrap;
 		glm::vec4 BorderColor{ 0.0f };
+
+		static TextureSettings GetDefaultFramebufferSettings();
 	};
 }
